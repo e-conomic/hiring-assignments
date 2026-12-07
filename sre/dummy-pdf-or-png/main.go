@@ -21,7 +21,7 @@ func serveRandomFile(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-	rand.Seed(time.Now().UnixNano())
+	rand.Seed(time.Now().UnixNano()) //deprecated? because math/rand is already seeded in the rand.Intn ?
 	http.HandleFunc("/", serveRandomFile)
 	err := http.ListenAndServe(":3000", nil)
 	if err != nil {

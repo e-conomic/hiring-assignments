@@ -1,0 +1,17 @@
+# Load testing
+loadtest/.venv/
+loadtest/results/
+__pycache__/
+
+# Local build output
+document-service/document-service
+
+# Scratch output from manual curl tests
+out.bin
+
+# macOS
+.DS_Store
+
+.github/
+
+deploy/
