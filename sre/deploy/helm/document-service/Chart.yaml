@@ -2,5 +2,5 @@ apiVersion: v2
 name: document-service
 description: document-service and the dummy-pdf-or-png upstream it fronts.
 type: application
-version: 0.1.0
+version: 0.1.1
 appVersion: "0.1.0"

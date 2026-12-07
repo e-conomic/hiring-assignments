@@ -14,5 +14,6 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/document-service /document-service
 EXPOSE 8080 9090
-USER nonroot:nonroot
+# Numeric form of distroless "nonroot", so Kubernetes can verify runAsNonRoot.
+USER 65532:65532
 ENTRYPOINT ["/document-service"]

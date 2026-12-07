@@ -23,7 +23,11 @@ spec:
       # Must exceed shutdownDelay plus the time to drain in-flight requests.
       terminationGracePeriodSeconds: 30
       securityContext:
+        # Numeric IDs: Kubernetes can only verify runAsNonRoot against a number.
+        # 65532 is the "nonroot" user of the distroless base image.
         runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: gateway
