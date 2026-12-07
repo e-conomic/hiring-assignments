@@ -2,6 +2,3 @@
 #   cp terraform.tfvars.example terraform.tfvars
 
 project_id = "your-project-id"
-
-# Tag of the images you pushed (the git commit): git rev-parse --short HEAD
-image_tag = "abc1234"

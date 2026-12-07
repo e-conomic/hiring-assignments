@@ -29,17 +29,5 @@ resource "helm_release" "monitoring" {
   })]
 }
 
-# document-service and the dummy, from our Helm chart.
-resource "helm_release" "document_service" {
-  name             = "document-service"
-  chart            = "${path.module}/../../deploy/helm/document-service"
-  namespace        = "documents"
-  create_namespace = true
-
-  values = [yamlencode({
-    gateway = { image = { repository = "${local.image_registry}/document-service", tag = var.image_tag } }
-    dummy   = { image = { repository = "${local.image_registry}/dummy-pdf-or-png", tag = var.image_tag } }
-  })]
-
-  depends_on = [helm_release.monitoring]
-}
+# document-service itself is deployed by GitHub Actions (.github/workflows/document-service.yml),
+# not by Terraform: Terraform owns the platform, CI owns application releases.

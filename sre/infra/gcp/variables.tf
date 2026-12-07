@@ -15,7 +15,8 @@ variable "zone" {
   default     = "europe-west1-b"
 }
 
-variable "image_tag" {
-  description = "Tag of the images in Artifact Registry (the git commit)."
+variable "github_repository" {
+  description = "GitHub repository (owner/name) allowed to deploy through GitHub Actions."
   type        = string
+  default     = "diogocsilva12/hiring-assignments"
 }

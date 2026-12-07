@@ -6,3 +6,12 @@ output "get_credentials" {
 output "image_registry" {
   value = local.image_registry
 }
+
+# Values for the GitHub repository variables used by the workflow.
+output "github_workload_identity_provider" {
+  value = google_iam_workload_identity_pool_provider.github.name
+}
+
+output "github_service_account" {
+  value = google_service_account.github.email
+}

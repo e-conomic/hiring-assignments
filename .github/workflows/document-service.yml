@@ -1,0 +1,95 @@
+# CI/CD for document-service.
+# Pull requests: run the tests. Merge to master: test, build and push images, deploy to GKE.
+name: document-service
+
+on:
+  pull_request:
+    paths: ["sre/**", ".github/workflows/document-service.yml"]
+  push:
+    branches: [master]
+    paths: ["sre/**", ".github/workflows/document-service.yml"]
+  # "Run workflow" button, e.g. to redeploy after recreating the cluster.
+  workflow_dispatch:
+
+env:
+  PROJECT_ID: visma-assignmentservice
+  REGION: europe-west1
+  ZONE: europe-west1-b
+  CLUSTER: document-service
+  REGISTRY: europe-west1-docker.pkg.dev/visma-assignmentservice/documents
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: sre/document-service/go.mod
+          cache-dependency-path: sre/document-service/go.sum
+
+      - name: Vet and test
+        working-directory: sre/document-service
+        run: |
+          go vet ./...
+          go test -race ./...
+
+      - name: Lint Helm chart
+        run: helm lint sre/deploy/helm/document-service
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets the job request a GitHub identity token for the GCP login
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Log in to GCP
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Build and push images
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -t "$REGISTRY/document-service:$GITHUB_SHA" sre/document-service
+          docker build -t "$REGISTRY/dummy-pdf-or-png:$GITHUB_SHA" sre/dummy-pdf-or-png
+          docker push "$REGISTRY/document-service:$GITHUB_SHA"
+          docker push "$REGISTRY/dummy-pdf-or-png:$GITHUB_SHA"
+
+      # The cluster is destroyed between sessions to save money; skip the deploy then.
+      - name: Check the cluster exists
+        id: cluster
+        run: |
+          if gcloud container clusters describe "$CLUSTER" --zone "$ZONE" --project "$PROJECT_ID" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Cluster $CLUSTER not found. Images were pushed, deploy skipped. Run terraform apply, then re-run this workflow."
+          fi
+
+      - name: Get cluster credentials
+        if: steps.cluster.outputs.exists == 'true'
+        uses: google-github-actions/get-gke-credentials@v3
+        with:
+          cluster_name: ${{ env.CLUSTER }}
+          location: ${{ env.ZONE }}
+          project_id: ${{ env.PROJECT_ID }}
+
+      - name: Deploy with Helm
+        if: steps.cluster.outputs.exists == 'true'
+        run: |
+          helm upgrade --install document-service sre/deploy/helm/document-service \
+            --namespace documents --create-namespace \
+            --set gateway.image.repository="$REGISTRY/document-service" \
+            --set gateway.image.tag="$GITHUB_SHA" \
+            --set dummy.image.repository="$REGISTRY/dummy-pdf-or-png" \
+            --set dummy.image.tag="$GITHUB_SHA" \
+            --wait --timeout 5m
