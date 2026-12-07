@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -90,7 +91,10 @@ func (f *fetcher) attempt(ctx context.Context) (document, error) {
 		return document{}, fmt.Errorf("%w: %d", errUpstreamStatus, response.StatusCode)
 	}
 
-	body, err := io.ReadAll(io.LimitReader(response.Body, f.maxBytes+1))
+	if response.ContentLength > f.maxBytes {
+		return document{}, errUpstreamTooLarge
+	}
+	body, err := readBody(response, f.maxBytes)
 	if err != nil {
 		return document{}, err
 	}
@@ -103,6 +107,18 @@ func (f *fetcher) attempt(ctx context.Context) (document, error) {
 		return document{}, err
 	}
 	return document{contentType: contentType, body: body}, nil
+}
+
+func readBody(response *http.Response, maxBytes int64) ([]byte, error) {
+	limited := io.LimitReader(response.Body, maxBytes+1)
+	if response.ContentLength <= 0 {
+		return io.ReadAll(limited)
+	}
+	buffer := bytes.NewBuffer(make([]byte, 0, int(response.ContentLength)+bytes.MinRead))
+	if _, err := buffer.ReadFrom(limited); err != nil {
+		return nil, err
+	}
+	return buffer.Bytes(), nil
 }
 
 func (f *fetcher) jitteredBackoff(attempt int) time.Duration {

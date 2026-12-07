@@ -97,7 +97,7 @@ func (s *server) serveDocument(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.metrics.documentsServed.WithLabelValues(fetchedDocument.contentType).Inc()
-	s.logger.InfoContext(ctx, "document served",
+	s.logger.DebugContext(ctx, "document served",
 		"id", id,
 		"content_type", fetchedDocument.contentType,
 		"bytes", len(fetchedDocument.body),

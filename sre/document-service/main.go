@@ -9,6 +9,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"log/slog"
 	"net/http"
+	"net/http/pprof"
 	"os"
 	"os/signal"
 	"syscall"
@@ -62,6 +63,12 @@ func run(appConfig config, logger *slog.Logger) error {
 	}
 	metricsMux := http.NewServeMux()
 	metricsMux.Handle("GET /metrics", promhttp.HandlerFor(serviceMetrics.registry, promhttp.HandlerOpts{}))
+	// Profiling lives on the internal metrics port, never on the public one.
+	metricsMux.HandleFunc("GET /debug/pprof/", pprof.Index)
+	metricsMux.HandleFunc("GET /debug/pprof/cmdline", pprof.Cmdline)
+	metricsMux.HandleFunc("GET /debug/pprof/profile", pprof.Profile)
+	metricsMux.HandleFunc("GET /debug/pprof/symbol", pprof.Symbol)
+	metricsMux.HandleFunc("GET /debug/pprof/trace", pprof.Trace)
 	metricsServer := &http.Server{
 		Addr:              appConfig.metricsAddress,
 		Handler:           metricsMux,
