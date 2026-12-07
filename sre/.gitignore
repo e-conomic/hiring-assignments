@@ -14,4 +14,10 @@ out.bin
 
 .github/
 
-deploy/
+
+# Terraform (the .terraform.lock.hcl file is committed)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log

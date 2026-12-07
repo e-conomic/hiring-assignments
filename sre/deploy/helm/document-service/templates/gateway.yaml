@@ -1,0 +1,101 @@
+{{- $labelContext := dict "root" . "component" "gateway" -}}
+{{- $fullname := include "document-service.fullname" . -}}
+{{- $gateway := .Values.gateway -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "document-service.labels" $labelContext | nindent 4 }}
+spec:
+  {{- if not $gateway.autoscaling.enabled }}
+  replicas: {{ $gateway.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "document-service.selectorLabels" $labelContext | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "document-service.labels" $labelContext | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      # Must exceed shutdownDelay plus the time to drain in-flight requests.
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: gateway
+          image: "{{ $gateway.image.repository }}:{{ $gateway.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: metrics, containerPort: 9090 }
+          env:
+            - { name: UPSTREAM_URL, value: "http://{{ $fullname }}-dummy:3000/" }
+            - { name: MAX_IN_FLIGHT, value: {{ $gateway.maxInFlight | quote }} }
+            - { name: LOG_LEVEL, value: {{ $gateway.logLevel | quote }} }
+            - { name: SHUTDOWN_DELAY, value: {{ $gateway.shutdownDelay | quote }} }
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            {{- toYaml $gateway.resources | nindent 12 }}
+          securityContext:
+            {{- include "document-service.containerSecurityContext" . | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "document-service.labels" $labelContext | nindent 4 }}
+spec:
+  type: {{ $gateway.service.type }}
+  selector:
+    {{- include "document-service.selectorLabels" $labelContext | nindent 4 }}
+  ports:
+    - { name: http, port: {{ $gateway.service.port }}, targetPort: http }
+    - { name: metrics, port: 9090, targetPort: metrics }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "document-service.labels" $labelContext | nindent 4 }}
+spec:
+  # Keep at least one pod serving during node drains and cluster upgrades.
+  minAvailable: 1
+  selector:
+    matchLabels:
+      {{- include "document-service.selectorLabels" $labelContext | nindent 6 }}
+{{- if $gateway.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "document-service.labels" $labelContext | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $fullname }}
+  minReplicas: {{ $gateway.autoscaling.minReplicas }}
+  maxReplicas: {{ $gateway.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $gateway.autoscaling.targetCPUUtilizationPercentage }}
+{{- end }}

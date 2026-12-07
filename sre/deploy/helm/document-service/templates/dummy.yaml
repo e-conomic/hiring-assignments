@@ -1,0 +1,55 @@
+{{- $labelContext := dict "root" . "component" "dummy" -}}
+{{- $name := printf "%s-dummy" (include "document-service.fullname" .) -}}
+{{- $dummy := .Values.dummy -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "document-service.labels" $labelContext | nindent 4 }}
+spec:
+  replicas: {{ $dummy.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "document-service.selectorLabels" $labelContext | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "document-service.labels" $labelContext | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        # The provided image has no USER, so run it as "nobody" explicitly.
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: dummy
+          image: "{{ $dummy.image.repository }}:{{ $dummy.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 3000 }
+          # TCP probes: GET / would download a random document on every check.
+          readinessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 10
+          resources:
+            {{- toYaml $dummy.resources | nindent 12 }}
+          securityContext:
+            {{- include "document-service.containerSecurityContext" . | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "document-service.labels" $labelContext | nindent 4 }}
+spec:
+  selector:
+    {{- include "document-service.selectorLabels" $labelContext | nindent 4 }}
+  ports:
+    - { name: http, port: 3000, targetPort: http }

@@ -1,0 +1,43 @@
+gateway:
+  image:
+    repository: document-service
+    # Defaults to the chart appVersion. CI sets this to the commit SHA.
+    tag: ""
+  replicaCount: 2
+  # 0 disables load shedding (to find the raw breaking point).
+  maxInFlight: 200
+  logLevel: info
+  # Time to keep serving after readiness fails, so endpoints are removed before shutdown.
+  shutdownDelay: 5s
+  resources:
+    requests: { cpu: 250m, memory: 64Mi }
+    limits: { cpu: 500m, memory: 128Mi }
+  autoscaling:
+    # Off by default so the first benchmark measures a fixed capacity.
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+  service:
+    type: ClusterIP
+    port: 80
+
+dummy:
+  image:
+    repository: dummy-pdf-or-png
+    tag: latest
+  replicaCount: 1
+  resources:
+    requests: { cpu: 250m, memory: 32Mi }
+    limits: { cpu: 500m, memory: 64Mi }
+
+serviceMonitor:
+  # Requires the Prometheus Operator CRDs (kube-prometheus-stack).
+  enabled: true
+  interval: 5s
+  # Extra labels, if your Prometheus only selects ServiceMonitors with specific labels.
+  labels: {}
+
+grafanaDashboard:
+  # ConfigMap picked up by the kube-prometheus-stack Grafana sidecar.
+  enabled: true

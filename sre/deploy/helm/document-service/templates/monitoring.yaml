@@ -1,0 +1,35 @@
+{{- $labelContext := dict "root" . "component" "gateway" -}}
+{{- $fullname := include "document-service.fullname" . -}}
+{{- if .Values.serviceMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "document-service.labels" $labelContext | nindent 4 }}
+    {{- with .Values.serviceMonitor.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  # Sets job="document-service" whatever the release name, so the dashboard queries match.
+  jobLabel: app.kubernetes.io/name
+  selector:
+    matchLabels:
+      {{- include "document-service.selectorLabels" $labelContext | nindent 6 }}
+  endpoints:
+    - port: metrics
+      interval: {{ .Values.serviceMonitor.interval }}
+{{- end }}
+{{- if .Values.grafanaDashboard.enabled }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $fullname }}-dashboard
+  labels:
+    {{- include "document-service.labels" $labelContext | nindent 4 }}
+    grafana_dashboard: "1"
+data:
+  document-service.json: |-
+    {{- .Files.Get "dashboards/document-service.json" | nindent 4 }}
+{{- end }}
