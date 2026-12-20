@@ -156,6 +156,21 @@ test('GET /:id rejects an unsupported upstream MIME type', async () => {
   assert.equal((await response.json()).error.code, 'UPSTREAM_INVALID_RESPONSE');
 });
 
+test('GET /metrics exposes Prometheus runtime and HTTP metrics', async () => {
+  await fetch(`${baseUrl}/123`);
+
+  const response = await fetch(`${baseUrl}/metrics`);
+  const body = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /^text\/plain/);
+  assert.match(body, /doc_service_process_cpu_user_seconds_total/);
+  assert.match(body, /doc_service_http_requests_total/);
+  assert.match(body, /doc_service_http_request_duration_seconds/);
+  assert.ok(body.includes('route="/:id"'));
+  assert.ok(!body.includes('route="/123"'));
+});
+
 test('unknown endpoints return a JSON 404', async () => {
   const response = await fetch(`${baseUrl}/documents/123`);
 

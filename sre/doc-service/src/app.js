@@ -5,6 +5,7 @@ const { Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 const express = require('express');
 const { createLogger } = require('./logger');
+const { createMetrics } = require('./metrics');
 
 const ID_PATTERN = /^\d{1,20}$/;
 const SUPPORTED_CONTENT_TYPES = new Set(['application/pdf', 'image/png']);
@@ -32,6 +33,7 @@ function createApp({
   }
 
   const app = express();
+  const metrics = createMetrics();
 
   app.disable('x-powered-by');
 
@@ -41,14 +43,22 @@ function createApp({
     res.setHeader('X-Request-Id', req.id);
 
     res.once('finish', () => {
-      const durationMs = Number(process.hrtime.bigint() - start) / 1e6;
+      const durationSeconds = Number(process.hrtime.bigint() - start) / 1e9;
+      const labels = {
+        method: req.method,
+        route: req.route?.path || 'unmatched',
+        status_code: String(res.statusCode),
+      };
+
+      metrics.requestsTotal.inc(labels);
+      metrics.requestDurationSeconds.observe(labels, durationSeconds);
       logger.info(
         {
           requestId: req.id,
           method: req.method,
           path: req.originalUrl,
           statusCode: res.statusCode,
-          durationMs: Math.round(durationMs),
+          durationMs: Math.round(durationSeconds * 1000),
         },
         'request completed',
       );
@@ -59,6 +69,15 @@ function createApp({
 
   app.get('/health', (req, res) => {
     res.json({ status: 'ok' });
+  });
+
+  app.get('/metrics', async (req, res, next) => {
+    try {
+      res.set('Content-Type', metrics.registry.contentType);
+      res.send(await metrics.registry.metrics());
+    } catch (error) {
+      next(error);
+    }
   });
 
   app.get('/:id', async (req, res, next) => {
