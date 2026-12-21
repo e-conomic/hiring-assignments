@@ -1,0 +1,14 @@
+# Copy to terraform.tfvars and replace the values for your account and repository.
+aws_region     = "eu-west-1"
+project_name   = "doc-stack"
+github_owner   = "darosadev"
+github_repo    = "hiring-assignments"
+github_branch  = "master"
+
+# Set to false and provide an ARN if the AWS account already has GitHub's OIDC provider.
+# create_github_oidc_provider = false
+# github_oidc_provider_arn    = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+
+# Repositories created after 15 July 2026, or repositories using immutable subject claims,
+# may need an explicit subject such as:
+# github_oidc_subject = "repo:darosadev@123456/hiring-assignments@789012:ref:refs/heads/master"
