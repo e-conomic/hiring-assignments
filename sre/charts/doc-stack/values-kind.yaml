@@ -1,0 +1,29 @@
+dummyService:
+  replicas: 1
+  image:
+    repository: dummy-service
+    tag: latest
+    pullPolicy: IfNotPresent
+
+docService:
+  replicas: 1
+  image:
+    repository: doc-service
+    tag: latest
+    pullPolicy: IfNotPresent
+
+prometheus:
+  image:
+    repository: doc-prometheus
+    tag: latest
+    pullPolicy: IfNotPresent
+  persistence:
+    storageClass: ""
+
+grafana:
+  image:
+    repository: doc-grafana
+    tag: latest
+    pullPolicy: IfNotPresent
+  persistence:
+    storageClass: ""

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.dummyService.name }}
+  labels:
+    app.kubernetes.io/name: {{ .Values.dummyService.name }}
+    {{- include "doc-stack.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.dummyService.service.type }}
+  selector:
+    app: {{ .Values.dummyService.name }}
+  ports:
+    - name: http
+      port: {{ .Values.dummyService.service.port }}
+      targetPort: http

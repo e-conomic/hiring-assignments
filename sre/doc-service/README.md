@@ -82,3 +82,9 @@ docker run --rm -p 8080:8080 --network document-network \
 On macOS or Windows, you can instead run the upstream on the host and set `DOCUMENT_SERVICE_URL=http://host.docker.internal:3000`.
 
 The image runs as the unprivileged `node` user, includes a health check, and handles `SIGTERM`/`SIGINT` for graceful shutdown.
+
+## Observability
+
+For Dockerfile-only Prometheus and Grafana setup instructions, see [`../OBSERVABILITY.md`](../OBSERVABILITY.md). No Docker Compose configuration is required.
+
+For Kubernetes deployment with Helm, including ClusterIP Services, ConfigMaps, persistent storage, and local access instructions, see [`../charts/doc-stack/README.md`](../charts/doc-stack/README.md). The previous Kustomize manifests in [`../k8s`](../k8s) are superseded by the chart.

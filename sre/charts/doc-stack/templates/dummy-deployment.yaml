@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.dummyService.name }}
+  labels:
+    app.kubernetes.io/name: {{ .Values.dummyService.name }}
+    {{- include "doc-stack.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.dummyService.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.dummyService.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.dummyService.name }}
+        app.kubernetes.io/name: {{ .Values.dummyService.name }}
+        {{- include "doc-stack.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: dummy-service
+          image: "{{ .Values.dummyService.image.repository }}:{{ .Values.dummyService.image.tag }}"
+          imagePullPolicy: {{ .Values.dummyService.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.dummyService.resources | nindent 12 }}

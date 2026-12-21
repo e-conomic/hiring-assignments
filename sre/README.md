@@ -91,3 +91,7 @@ run the service and see the metrics/logs.
 ## Questions?
 If you have questions about the task or would like us to further specify some of
 the tings written above, you can contact the person who gave you the assignment.
+
+## Implementation
+
+This solution is deployed with Helm. The chart at [`charts/doc-stack`](charts/doc-stack) packages the document service, dummy upstream, Prometheus, and Grafana, with values for local kind development. See [`charts/doc-stack/README.md`](charts/doc-stack/README.md) for build, install, upgrade, rollback, and uninstall instructions. Observability details are in [`OBSERVABILITY.md`](OBSERVABILITY.md).

@@ -1,4 +1,8 @@
-# Kubernetes deployment
+# Kubernetes deployment (superseded by Helm)
+
+> **Deprecated.** This Kustomize setup has been replaced by the Helm chart in [`../charts/doc-stack`](../charts/doc-stack). Use [`../charts/doc-stack/README.md`](../charts/doc-stack/README.md) for deployment instructions.
+>
+> Do not apply these manifests to a cluster where the `doc-stack` Helm release is installed. Both tools would manage the same Deployments, Services, ConfigMaps, and PVCs, causing conflicting updates and unreliable rollbacks. This directory is kept for reference only and can be deleted once the Helm migration is confirmed.
 
 These manifests deploy the dummy service, document service, Prometheus, and Grafana into the `doc-system` namespace. Every component uses a `ClusterIP` Service for stable cluster-internal DNS.
 

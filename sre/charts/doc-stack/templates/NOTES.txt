@@ -1,0 +1,18 @@
+The {{ .Chart.Name }} release is deployed in namespace {{ .Release.Namespace }}.
+
+Internal service addresses:
+  Documents: http://{{ .Values.docService.name }}:{{ .Values.docService.service.port }}
+  Upstream:  http://{{ .Values.dummyService.name }}:{{ .Values.dummyService.service.port }}
+  Metrics:   http://{{ .Values.prometheus.name }}:{{ .Values.prometheus.service.port }}
+  Grafana:   http://{{ .Values.grafana.name }}:{{ .Values.grafana.service.port }}
+
+For local access, run these commands in separate terminals:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Values.docService.name }} 8080:{{ .Values.docService.service.port }}
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Values.prometheus.name }} 9090:{{ .Values.prometheus.service.port }}
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Values.grafana.name }} 3001:{{ .Values.grafana.service.port }}
+
+Grafana credentials are read from the externally managed Secret:
+  {{ .Values.grafana.admin.existingSecret }}
+
+Check workloads with:
+  kubectl -n {{ .Release.Namespace }} get deployments,pods,services,pvc
