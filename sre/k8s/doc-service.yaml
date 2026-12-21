@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: doc-service
+  labels:
+    app.kubernetes.io/name: doc-service
+    app.kubernetes.io/part-of: doc-service-stack
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: doc-service
+  template:
+    metadata:
+      labels:
+        app: doc-service
+        app.kubernetes.io/name: doc-service
+        app.kubernetes.io/part-of: doc-service-stack
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: doc-service
+          image: doc-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: DOCUMENT_SERVICE_URL
+              value: http://dummy-service:3000
+            - name: UPSTREAM_TIMEOUT_MS
+              value: "5000"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 20
+            timeoutSeconds: 2
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: doc-service
+  labels:
+    app.kubernetes.io/name: doc-service
+    app.kubernetes.io/part-of: doc-service-stack
+spec:
+  type: ClusterIP
+  selector:
+    app: doc-service
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
