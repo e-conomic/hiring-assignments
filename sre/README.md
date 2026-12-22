@@ -17,7 +17,7 @@ These microservices are hosted in Kubernetes and have different requirements in
 terms of availability and resilience, both from the requests they serve but also
 the data that some of them hold.
 
-To verify how well a candidate fit our needs, the test is built with the 
+To verify how well a candidate fits our needs, the test is built with the 
 intention for you to show off your skills and strengths in some technologies we use on a
 daily basis.  
 
@@ -32,7 +32,7 @@ by providing tools, advice and assistance.
 
 ## The Assignment
 
-1. Develop a microservice.
+1. Develop a microservice. **You may use any language/stack of your choice.**
 	1. It takes HTTP GET requests with a random ID (/1, /529852, etc.), requests a 
   document from the microservice we have provided in the `dummy-pdf-or-png` 
   subdirectory of this repository, and then returns the document with correct 
@@ -53,10 +53,10 @@ by providing tools, advice and assistance.
 
 
 1. Package and deploy the  service. 
-	1. Provide a docker file and containerize the service. 
+	1. Provide a Dockerfile and containerize the service. 
 	1. Setup a CI/CD pipeline for the service. It should build the service, 
 	run the tests and deploy it.
-	1. Provide a k8s manifest or use helm charts.
+	1. Provide a k8s manifest or use Helm charts.
 
 
 1. Consider the developer experience.
@@ -80,7 +80,7 @@ to tell us what you'd improve, should you have to deploy this into prod.
 ## Delivery and Interview
 
 Fork this repository into a public repository on your own Github profile, and 
-deliver your solution there.
+deliver your solution there. **Do not open a Pull Request in this repo**.
 
 We will invite you to a technical interview where the solution will 
 be the basis of our discussion. You will have to share your screen,
@@ -90,4 +90,4 @@ run the service and see the metrics/logs.
 
 ## Questions?
 If you have questions about the task or would like us to further specify some of
-the tings written above, you can contact the person who gave you the assignment.
+the things written above, you can contact the person who gave you the assignment.

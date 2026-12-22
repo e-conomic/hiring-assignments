@@ -4,10 +4,10 @@ import (
 	"log"
 	"math/rand"
 	"net/http"
-	"time"
 )
 
 func serveRandomFile(w http.ResponseWriter, r *http.Request) {
+	log.Print("Handling request...")
 	rnd := rand.Intn(10)
 	if rnd < 5 {
 		http.ServeFile(w, r, "./dummy.png")
@@ -21,8 +21,8 @@ func serveRandomFile(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-	rand.Seed(time.Now().UnixNano())
 	http.HandleFunc("/", serveRandomFile)
+	log.Print("Starting server...")
 	err := http.ListenAndServe(":3000", nil)
 	if err != nil {
 		log.Fatal(err)
