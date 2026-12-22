@@ -1,0 +1,4 @@
+# Never commit local AWS credentials or config.
+# ~/.aws is outside this repository, but ignore any accidental copy inside it.
+.aws/
+**/.aws/credentials
